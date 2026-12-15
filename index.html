@@ -1,0 +1,1671 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f3f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17131a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="彩笺">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>彩笺 · 文字与颜色</title>
+<script>
+  (function () {
+    var allowed = { pink: 1, green: 1, blue: 1, mono: 1 };
+    var theme = null;
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.getTheme === 'function') {
+        theme = window.AndroidBridge.getTheme();
+      }
+    } catch (e) {}
+    if (!theme || !allowed[theme]) {
+      try { theme = localStorage.getItem('caijian-theme'); } catch (e) {}
+    }
+    if (theme && allowed[theme]) document.documentElement.dataset.theme = theme;
+
+    var appearance = null;
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.getAppearance === 'function') {
+        appearance = window.AndroidBridge.getAppearance();
+      }
+    } catch (e) {}
+    if (appearance !== 'auto' && appearance !== 'light' && appearance !== 'dark') {
+      try { appearance = localStorage.getItem('caijian-appearance'); } catch (e) {}
+    }
+    if (appearance !== 'auto' && appearance !== 'light' && appearance !== 'dark') appearance = 'auto';
+
+    var systemDark = false;
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.isSystemDark === 'function') {
+        systemDark = !!window.AndroidBridge.isSystemDark();
+      } else if (window.matchMedia) {
+        systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      }
+    } catch (e) {}
+    var dark = appearance === 'dark' || (appearance === 'auto' && systemDark);
+    document.documentElement.dataset.scheme = dark ? 'dark' : 'light';
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f6f3f7;
+    --card: #ffffff;
+    --text: #2b2330;
+    --muted: #7b6882;
+    --border: #ece2f0;
+    --field: #fdfbfe;
+    --field-border: #e2d6e8;
+    --accent: #8a4c6a;
+    --accent-contrast: #ffffff;
+    --soft: #faf6fb;
+    --error: #b02f3d;
+    --sidebar-w: 264px;
+    --topbar-h: 56px;
+    --backdrop: rgba(24, 15, 28, .45);
+    --icon-bg: #2B1A26;
+    --tile-1: #E59388;
+    --tile-2: #E59FBA;
+    --tile-3: #E7B1B3;
+    --tile-4: #8A4C6A;
+  }
+  html[data-scheme="dark"] {
+    color-scheme: dark;
+      --bg: #17131a;
+      --card: #241e29;
+      --text: #f0e7f4;
+      --muted: #b6a0c0;
+      --border: #3a2e41;
+      --field: #1d1822;
+      --field-border: #46374f;
+      --accent: #d78fad;
+      --accent-contrast: #24101a;
+      --soft: #1e1823;
+      --error: #ff9aa6;
+    --backdrop: rgba(0, 0, 0, .55);
+  }
+  html[data-scheme="light"] { color-scheme: light; }
+
+  /* 可选的界面主题色 */
+  html[data-theme="green"] {
+    --bg: #f2f7f2;
+    --card: #ffffff;
+    --text: #1f2a22;
+    --muted: #6c7f70;
+    --border: #dfe9de;
+    --field: #fbfdfb;
+    --field-border: #d2e0d1;
+    --accent: #3f7a52;
+    --accent-contrast: #ffffff;
+    --soft: #f1f8f1;
+    --error: #b23c41;
+    --backdrop: rgba(18, 32, 22, .45);
+    --icon-bg: #13261B;
+    --tile-1: #5FA777;
+    --tile-2: #8CC9A1;
+    --tile-3: #BFE2CA;
+    --tile-4: #3F7A52;
+  }
+  html[data-scheme="dark"][data-theme="green"] {
+      --bg: #111713;
+      --card: #1a241d;
+      --text: #e6f0e8;
+      --muted: #9eb3a3;
+      --border: #2e3e32;
+      --field: #151d17;
+      --field-border: #3a4c3e;
+      --accent: #7fbf92;
+      --accent-contrast: #0f2015;
+      --soft: #162018;
+      --error: #ff9aa6;
+      --backdrop: rgba(0, 0, 0, .55);
+  }
+  html[data-theme="blue"] {
+    --bg: #f2f6fb;
+    --card: #ffffff;
+    --text: #1f2733;
+    --muted: #6c7a8b;
+    --border: #dfe8f2;
+    --field: #fbfdff;
+    --field-border: #d1dfef;
+    --accent: #3b6ea5;
+    --accent-contrast: #ffffff;
+    --soft: #f0f6fd;
+    --error: #b23c41;
+    --backdrop: rgba(14, 27, 44, .45);
+    --icon-bg: #111E2D;
+    --tile-1: #5C8FC7;
+    --tile-2: #86B3E0;
+    --tile-3: #BED6F1;
+    --tile-4: #3B6EA5;
+  }
+  html[data-scheme="dark"][data-theme="blue"] {
+      --bg: #11161d;
+      --card: #1a222c;
+      --text: #e6edf5;
+      --muted: #9eb0c4;
+      --border: #2e3b4a;
+      --field: #151c24;
+      --field-border: #38495c;
+      --accent: #7fb1e6;
+      --accent-contrast: #0e1b27;
+      --soft: #151d26;
+      --error: #ff9aa6;
+      --backdrop: rgba(0, 0, 0, .55);
+  }
+  html[data-theme="mono"] {
+    --bg: #f5f5f5;
+    --card: #ffffff;
+    --text: #121212;
+    --muted: #666666;
+    --border: #e5e5e5;
+    --field: #fafafa;
+    --field-border: #d7d7d7;
+    --accent: #1f1f1f;
+    --accent-contrast: #ffffff;
+    --soft: #f0f0f0;
+    --error: #b02f3d;
+    --backdrop: rgba(0, 0, 0, .5);
+    --icon-bg: #0D0D0D;
+    --tile-1: #F2F2F2;
+    --tile-2: #D0D0D0;
+    --tile-3: #A8A8A8;
+    --tile-4: #6B6B6B;
+  }
+  html[data-scheme="dark"][data-theme="mono"] {
+      --bg: #0f0f0f;
+      --card: #191919;
+      --text: #ededed;
+      --muted: #a3a3a3;
+      --border: #2f2f2f;
+      --field: #141414;
+      --field-border: #3a3a3a;
+      --accent: #f0f0f0;
+      --accent-contrast: #111111;
+      --soft: #151515;
+      --error: #ff9aa6;
+      --backdrop: rgba(0, 0, 0, .6);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .app-shell { min-height: 100vh; }
+  .content { width: 100%; max-width: 760px; margin: 0 auto; padding: 16px 12px 48px; }
+  .mobile-bar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: var(--topbar-h);
+    padding: 0 10px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 17px;
+    font-weight: 750;
+    letter-spacing: .02em;
+  }
+  .brand-mark {
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--icon-bg);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
+  }
+  .brand-mark i { display: block; border-radius: 3px; }
+  .brand-mark i:nth-child(1) { background: var(--tile-1); }
+  .brand-mark i:nth-child(2) { background: var(--tile-2); }
+  .brand-mark i:nth-child(3) { background: var(--tile-3); }
+  .brand-mark i:nth-child(4) { background: var(--tile-4); }
+  .mobile-bar .brand-mark {
+    flex-basis: 26px;
+    width: 26px;
+    height: 26px;
+    padding: 2px;
+    border-radius: 7px;
+  }
+  .mobile-view {
+    margin-left: auto;
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--soft);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .hamburger {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    background: transparent;
+    color: var(--text);
+    border-radius: 12px;
+  }
+  .hamburger:hover { background: var(--soft); }
+  .hamburger span {
+    display: block;
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition: transform .18s ease, opacity .18s ease;
+  }
+  .app-shell.nav-open .hamburger span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .app-shell.nav-open .hamburger span:nth-child(2) { opacity: 0; }
+  .app-shell.nav-open .hamburger span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .sidebar {
+    position: fixed;
+    top: var(--topbar-h);
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    width: min(84vw, 320px);
+    padding: 16px 14px;
+    background: var(--card);
+    border-right: 1px solid var(--border);
+    box-shadow: 8px 0 30px rgba(0, 0, 0, .12);
+    overflow-y: auto;
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform .22s ease, visibility .22s ease;
+  }
+  .app-shell.nav-open .sidebar { transform: translateX(0); visibility: visible; }
+  .nav-backdrop {
+    display: none;
+    position: fixed;
+    top: var(--topbar-h);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 44;
+    background: var(--backdrop);
+  }
+  .app-shell.nav-open .nav-backdrop { display: block; }
+  .side-head { display: none; }
+  .side-label {
+    margin: 4px 4px 9px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: .08em;
+  }
+  .side-nav { display: flex; flex-direction: column; gap: 8px; }
+  .theme-label { margin-top: 18px; }
+  .theme-picker { display: flex; flex-wrap: wrap; gap: 7px; margin: 2px 2px 0; }
+  .theme-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 0;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .theme-option:hover { background: var(--soft); }
+  .theme-option.active { background: var(--soft); border-color: var(--accent); color: var(--accent); }
+  .appearance-option { justify-content: center; min-width: 52px; }
+  .theme-dot {
+    width: 13px;
+    height: 13px;
+    flex: 0 0 13px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, .14);
+  }
+  .theme-dot[data-theme="pink"] { background: #8A4C6A; }
+  .theme-dot[data-theme="green"] { background: #3F7A52; }
+  .theme-dot[data-theme="blue"] { background: #3B6EA5; }
+  .theme-dot[data-theme="mono"] { background: linear-gradient(135deg, #111 50%, #eee 50%); }
+  .side-note { margin: 8px 4px 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+  .nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    width: 100%;
+    padding: 12px 13px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text);
+    text-align: left;
+    font-weight: 650;
+  }
+  .nav-item:hover { background: var(--soft); }
+  .nav-item.active { background: var(--soft); border-color: var(--border); color: var(--accent); }
+  .nav-title { font-size: 15px; }
+  .nav-desc { color: var(--muted); font-size: 12px; font-weight: 400; }
+  body.menu-open { overflow: hidden; }
+  h1 { font-size: 23px; line-height: 1.2; margin: 4px 0 6px; letter-spacing: .02em; }
+  .brand-row { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; }
+  .side-head h1 { margin: 0; }
+  h2 { font-size: 17px; margin: 0 0 10px; }
+  .sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 15px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .03);
+  }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  textarea {
+    width: 100%;
+    min-height: 74px;
+    resize: vertical;
+    border: 1px solid var(--field-border);
+    border-radius: 11px;
+    padding: 10px 11px;
+    font: inherit;
+    font-size: 16px;
+    background: var(--field);
+    color: var(--text);
+  }
+  select, input[type="number"], input[type="file"] {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 10px;
+    border: 1px solid var(--field-border);
+    border-radius: 11px;
+    font: inherit;
+    font-size: 15px;
+    background: var(--field);
+    color: var(--text);
+  }
+  input[type="file"] { padding: 8px; font-size: 13px; }
+  textarea:focus, select:focus, input:focus, button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .field { flex: 1 1 190px; min-width: 0; }
+  .hint { font-size: 12px; line-height: 1.6; color: var(--muted); margin: 8px 0 0; }
+  .error { color: var(--error); font-size: 13px; margin: 8px 0 0; min-height: 1.2em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 13px; align-items: center; }
+  button {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 17px;
+    font: inherit;
+    font-weight: 650;
+    background: var(--accent);
+    color: var(--accent-contrast);
+    cursor: pointer;
+  }
+  button:disabled { opacity: .42; cursor: not-allowed; }
+  button.secondary { background: var(--soft); color: var(--accent); }
+  .preview-wrap { margin: 15px 0 7px; text-align: center; }
+  #preview {
+    max-width: 100%;
+    height: 150px;
+    object-fit: contain;
+    image-rendering: pixelated;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .10);
+    display: none;
+    background: var(--soft);
+  }
+  .stats { margin: 6px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
+  .palette {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 10px;
+    max-height: 230px;
+    overflow: auto;
+    padding-right: 2px;
+  }
+  .swatch {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px 3px 4px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--soft);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, .10);
+  }
+  details { margin-top: 11px; }
+  summary { cursor: pointer; font-size: 12px; color: var(--muted); user-select: none; }
+  .check { display: flex; align-items: center; gap: 8px; margin-top: 11px; font-size: 13px; color: var(--muted); }
+  .check input { width: auto; min-height: 0; }
+  .tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--soft);
+  }
+  .tab {
+    flex: 1;
+    min-height: 38px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .92em;
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 4px;
+  }
+  .result {
+    margin-top: 11px;
+    padding: 10px 11px;
+    min-height: 46px;
+    border-radius: 11px;
+    border: 1px dashed var(--field-border);
+    background: var(--soft);
+    font-size: 16px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .mode-badge {
+    display: inline-block;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1px 5px;
+    margin-right: 5px;
+  }
+  @media (min-width: 900px) {
+    .app-shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+    .mobile-bar { display: none; }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      bottom: auto;
+      left: auto;
+      z-index: 1;
+      width: auto;
+      height: 100vh;
+      padding: 26px 18px;
+      border-right: 1px solid var(--border);
+      box-shadow: none;
+      transform: none;
+      visibility: visible;
+      transition: none;
+    }
+    .side-head { display: block; }
+    .side-head .sub { margin: 0 0 22px; font-size: 12px; line-height: 1.65; }
+    .side-label { margin-top: 6px; }
+    .nav-backdrop { display: none !important; }
+    .content { max-width: 1000px; padding: 30px 32px 64px; }
+    body.menu-open { overflow: auto; }
+  }
+  @media (max-width: 380px) {
+    .content { padding-left: 10px; padding-right: 10px; }
+    section { padding: 13px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <header class="mobile-bar">
+    <button type="button" class="hamburger" id="menuToggle" aria-label="打开菜单" aria-controls="sidebar" aria-expanded="false">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+    <div class="mobile-brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span>彩笺</span>
+    </div>
+    <span class="mobile-view" id="mobileViewLabel">加密</span>
+  </header>
+
+  <aside class="sidebar" id="sidebar" aria-label="功能导航">
+    <div class="side-head">
+      <div class="brand-row">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <h1>彩笺</h1>
+      </div>
+      <p class="sub">文字 → 十六进制 → 颜色；同一页也能把图片或颜色读回文字。</p>
+    </div>
+    <div class="side-label">功能</div>
+    <nav class="side-nav" aria-label="功能切换">
+      <!-- 以后加新功能：在这里加 .nav-item，内容区加对应的 section[data-view] 即可 -->
+      <button type="button" class="nav-item active" data-view="encode" aria-current="page">
+        <span class="nav-title">加密</span>
+        <span class="nav-desc">文字 → 颜色图片</span>
+      </button>
+      <button type="button" class="nav-item" data-view="decode">
+        <span class="nav-title">解码</span>
+        <span class="nav-desc">图片 / 颜色 → 文字</span>
+      </button>
+    </nav>
+    <div class="side-label theme-label">外观</div>
+    <div class="theme-picker" id="appearancePicker" role="group" aria-label="亮暗模式">
+      <button type="button" class="theme-option appearance-option active" data-appearance="auto" aria-pressed="true">自动</button>
+      <button type="button" class="theme-option appearance-option" data-appearance="light" aria-pressed="false">亮</button>
+      <button type="button" class="theme-option appearance-option" data-appearance="dark" aria-pressed="false">暗</button>
+    </div>
+    <p class="side-note">自动会跟随系统设置切换亮暗。</p>
+    <div class="side-label theme-label">主题色</div>
+    <div class="theme-picker" id="themePicker" role="group" aria-label="主题色">
+      <button type="button" class="theme-option active" data-theme="pink" aria-pressed="true"><span class="theme-dot" data-theme="pink"></span>玫粉</button>
+      <button type="button" class="theme-option" data-theme="green" aria-pressed="false"><span class="theme-dot" data-theme="green"></span>绿色</button>
+      <button type="button" class="theme-option" data-theme="blue" aria-pressed="false"><span class="theme-dot" data-theme="blue"></span>蓝色</button>
+      <button type="button" class="theme-option" data-theme="mono" aria-pressed="false"><span class="theme-dot" data-theme="mono"></span>黑白</button>
+    </div>
+    <p class="side-note">切换后界面图标会跟着变；APK 里桌面图标也会一起换，部分桌面可能要稍等几秒刷新。</p>
+  </aside>
+
+  <div class="nav-backdrop" id="navBackdrop"></div>
+
+  <main class="content">
+    <section id="encodeSection" data-view="encode" aria-labelledby="encode-title">
+    <h2 id="encode-title">加密：文字 → 颜色</h2>
+    <label for="text">文字</label>
+    <textarea id="text" placeholder="输入要转换的文字" spellcheck="false">哈基米</textarea>
+
+    <div class="row">
+      <div class="field">
+        <label for="mode">编码方式</label>
+        <select id="mode">
+          <option value="stream">整段切分（推荐）</option>
+          <option value="lang">语言分离（英文成组，中文独立一色）</option>
+          <option value="pad">逐字补零（英文也一字一色）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="layout">排列方式</label>
+        <select id="layout">
+          <option value="grid">方格 · 不拉长（每色 1 像素）</option>
+          <option value="strip">竖条 · 往下拉长</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="imageWidth">图片宽（像素）</label>
+        <input id="imageWidth" type="number" inputmode="numeric" min="1" max="4096" placeholder="自动">
+      </div>
+      <div class="field" id="gridHeightField">
+        <label for="gridHeight">图片高（像素）</label>
+        <input id="gridHeight" type="number" inputmode="numeric" min="1" max="4096" placeholder="自动">
+      </div>
+      <div class="field" id="heightField" hidden>
+        <label for="height">图片高（像素）</label>
+        <input id="height" type="number" inputmode="numeric" min="1" max="512" value="16">
+      </div>
+    </div>
+    <p class="hint" id="modeHint"></p>
+    <p class="hint" id="layoutHint"></p>
+
+    <div class="actions">
+      <button id="gen">生成图片</button>
+      <button id="download" class="secondary" disabled>下载 PNG</button>
+    </div>
+    <p class="error" id="error" role="alert"></p>
+
+    <div class="preview-wrap">
+      <img id="preview" alt="生成的颜色图片">
+      <p class="stats" id="stats"></p>
+    </div>
+
+    <details id="paletteBox">
+      <summary id="paletteTitle">颜色</summary>
+      <div class="palette" id="palette"></div>
+    </details>
+    <p class="hint">保存 / 下载的是原始像素尺寸；小图放大查看时别用会插值的缩放。颜色值也要原样保留，别经过聊天软件压缩，否则十六进制会变。</p>
+  </section>
+
+  <section id="decodeSection" data-view="decode" aria-labelledby="decode-title" hidden>
+    <h2 id="decode-title">解码：图片 / 颜色 → 文字</h2>
+    <div class="tabs" role="tablist" aria-label="解码输入方式">
+      <button type="button" class="tab active" id="tabImage" role="tab" aria-selected="true" aria-controls="imagePanel">上传图片</button>
+      <button type="button" class="tab" id="tabHex" role="tab" aria-selected="false" aria-controls="hexPanel">粘贴颜色</button>
+    </div>
+
+    <div id="imagePanel" role="tabpanel" aria-labelledby="tabImage">
+      <label for="file">选择 PNG 图片</label>
+      <input id="file" type="file" accept="image/png,image/*">
+      <div class="row">
+        <div class="field">
+          <label for="decodeLayout">图片排列</label>
+          <select id="decodeLayout">
+            <option value="auto">自动识别</option>
+            <option value="grid">方格（每色 1 像素）</option>
+            <option value="strip">竖条（向下拉长）</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint">自动：所有非空像素行都一样就按竖条取一行，否则按方格逐行读；每行图案相同的方格可能被认成竖条，手动选「方格」即可。</p>
+      <p class="hint">只读取不透明像素；透明、纯黑、纯白会当成背景忽略。图片必须是无损原图；经过缩放、截图或聊天软件转码后，颜色数值可能已经变了。</p>
+    </div>
+
+    <div id="hexPanel" role="tabpanel" aria-labelledby="tabHex" hidden>
+      <label for="hexInput">粘贴十六进制颜色</label>
+      <textarea id="hexInput" spellcheck="false" placeholder="#E59388 #E59FBA #E7B1B3&#10;或 E5 93 88 E5 9F BA E7 B1 B3"></textarea>
+      <div class="actions">
+        <button type="button" id="decodeHex" class="secondary">解码颜色</button>
+      </div>
+      <p class="hint">支持 <code>#E59388</code>、<code>E59388</code>、<code>E5 93 88</code> 等写法；会自动忽略空格、逗号、# 和 0x。末尾不足 3 字节会自动补 0。</p>
+    </div>
+
+    <label class="check">
+      <input type="checkbox" id="sort">
+      <span>先把颜色按 RGB 从小到大排序</span>
+    </label>
+    <p class="error" id="decodeError" role="alert"></p>
+    <div class="result" id="result">还没有选择图片或输入颜色</div>
+    <details id="decodedColorsBox" style="display:none">
+      <summary id="decodedColorsTitle">用到的颜色</summary>
+      <div class="palette" id="decodedColors"></div>
+    </details>
+  </section>
+</main>
+</div>
+
+<script id="core">
+  'use strict';
+
+  const utf8Encoder = new TextEncoder();
+  const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+
+  // mode: 'stream' = 整段 UTF-8 每 3 字节切一块
+  //       'lang'   = 英文仍 3 字节一组；中文等非 ASCII 字符单独成组，英文切换到中文前补 0
+  //       'pad'    = 每个字符的 UTF-8 补 0 到 3 字节
+  function encodeText(text, mode) {
+    const chars = Array.from(text);
+    if (!chars.length) return [];
+    const colors = [];
+
+    if (mode === 'lang') {
+      let buf = [];
+      const flush = () => {
+        if (!buf.length) return;
+        while (buf.length < 3) buf.push(0);
+        colors.push(buf);
+        buf = [];
+      };
+      for (const ch of chars) {
+        const bytes = Array.from(utf8Encoder.encode(ch));
+        if (bytes.length === 1) {
+          buf.push(bytes[0]);
+          if (buf.length === 3) {
+            colors.push(buf);
+            buf = [];
+          }
+          continue;
+        }
+        flush();
+        for (let i = 0; i < bytes.length; i += 3) {
+          const chunk = bytes.slice(i, i + 3);
+          while (chunk.length < 3) chunk.push(0);
+          colors.push(chunk);
+        }
+      }
+      flush();
+      return colors;
+    }
+
+    if (mode === 'pad') {
+      for (const ch of chars) {
+        const bytes = Array.from(utf8Encoder.encode(ch));
+        if (bytes.length > 3) {
+          throw new Error('「' + ch + '」的 UTF-8 有 ' + bytes.length + ' 字节，补不进一个颜色；请改用「整段切分」模式。');
+        }
+        while (bytes.length < 3) bytes.push(0);
+        colors.push(bytes);
+      }
+      return colors;
+    }
+
+    const bytes = Array.from(utf8Encoder.encode(text));
+    const rem = bytes.length % 3;
+    if (rem) {
+      for (let i = 0; i < 3 - rem; i++) bytes.push(0);
+    }
+    for (let i = 0; i < bytes.length; i += 3) {
+      colors.push(bytes.slice(i, i + 3));
+    }
+    return colors;
+  }
+
+  // 两种生成方式都能用同一套解码：每个颜色去掉末尾的 0 字节，再拼起来按 UTF-8 解。
+  function decodeColors(colors) {
+    const bytes = [];
+    for (const c of colors) {
+      let n = 3;
+      while (n > 0 && c[n - 1] === 0) n--;
+      for (let i = 0; i < n; i++) bytes.push(c[i]);
+    }
+    if (!bytes.length) throw new Error('没有可解码的字节');
+    return utf8Decoder.decode(Uint8Array.from(bytes));
+  }
+
+  function sortColors(colors) {
+    return colors.slice().sort((a, b) => {
+      return (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]);
+    });
+  }
+
+  function colorToHex(c) {
+    return c.map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+
+  // 把粘贴进来的十六进制颜色串还原成 [r,g,b] 数组。
+  // 支持 #E59388、E59388、E5 93 88、e5 93 88，以及带 0x/逗号/换行的写法。
+  function parseHexColors(input) {
+    const cleaned = String(input || '')
+      .replace(/0x/gi, '')
+      .replace(/[^0-9a-fA-F]/g, '');
+    if (!cleaned) throw new Error('没有找到十六进制颜色。');
+    if (cleaned.length % 2 !== 0) throw new Error('十六进制位数不是偶数，可能少了一部分。');
+
+    const bytes = [];
+    for (let i = 0; i < cleaned.length; i += 2) {
+      bytes.push(parseInt(cleaned.slice(i, i + 2), 16));
+    }
+    while (bytes.length % 3 !== 0) bytes.push(0);
+
+    const colors = [];
+    for (let i = 0; i < bytes.length; i += 3) {
+      colors.push(bytes.slice(i, i + 3));
+    }
+    return colors;
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { encodeText, decodeColors, sortColors, colorToHex, parseHexColors };
+  }
+</script>
+
+<script id="ui">
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    appShell: $('appShell'),
+    menuToggle: $('menuToggle'),
+    navBackdrop: $('navBackdrop'),
+    mobileViewLabel: $('mobileViewLabel'),
+    text: $('text'),
+    mode: $('mode'),
+    layout: $('layout'),
+    imageWidth: $('imageWidth'),
+    gridHeight: $('gridHeight'),
+    gridHeightField: $('gridHeightField'),
+    height: $('height'),
+    heightField: $('heightField'),
+    modeHint: $('modeHint'),
+    layoutHint: $('layoutHint'),
+    gen: $('gen'),
+    download: $('download'),
+    error: $('error'),
+    preview: $('preview'),
+    stats: $('stats'),
+    paletteBox: $('paletteBox'),
+    paletteTitle: $('paletteTitle'),
+    palette: $('palette'),
+    file: $('file'),
+    decodeLayout: $('decodeLayout'),
+    sort: $('sort'),
+    tabImage: $('tabImage'),
+    tabHex: $('tabHex'),
+    imagePanel: $('imagePanel'),
+    hexPanel: $('hexPanel'),
+    hexInput: $('hexInput'),
+    decodeHex: $('decodeHex'),
+    decodeError: $('decodeError'),
+    result: $('result'),
+    decodedColorsBox: $('decodedColorsBox'),
+    decodedColorsTitle: $('decodedColorsTitle'),
+    decodedColors: $('decodedColors'),
+  };
+
+  const canvas = document.createElement('canvas');
+  let currentColors = [];
+  let generateTimer = null;
+  let activeDecodeTab = 'image';
+  let hexDecodeTimer = null;
+  let decodeSeq = 0;
+
+  const navItems = Array.from(document.querySelectorAll('.nav-item[data-view]'));
+  const themeButtons = Array.from(document.querySelectorAll('.theme-option[data-theme]'));
+  const appearanceButtons = Array.from(document.querySelectorAll('.appearance-option[data-appearance]'));
+  const viewSections = Array.from(document.querySelectorAll('.content > section[data-view]'));
+  let currentView = navItems.length
+    ? (navItems.find(item => item.classList.contains('active')) || navItems[0]).dataset.view
+    : 'encode';
+
+  const MODE_HINTS = {
+    stream: '一个颜色 = 3 字节 = 6 位十六进制。中文通常正好 3 字节，所以一字一色；英文 1 个字母 = 2 位十六进制，3 个字母拼成一个颜色；最后不足 3 字节的补 0。',
+    lang: '英文（ASCII）仍然 3 个一组；遇到中文等非 ASCII 字符时，前面英文不足 3 字节的部分自动补 0，中文另起新颜色。中文一字一色，不会被英文拆开。',
+    pad: '每个字符的 UTF-8 单独补 0 到 3 字节。中文一字一色；英文也一字一色，但颜色会偏暗（例如 A → #410000）。',
+  };
+
+  const LAYOUT_HINTS = {
+    grid: '每个颜色只占 1 个像素，按行优先排进图片。宽高都留空 → 自动接近正方形；只填一个 → 另一个自动补够；都填 → 严格用这个尺寸，放不下会报错，多出来的位置留透明。',
+    strip: '每个颜色 1 像素宽，纵向铺满图片高度。图片宽默认等于颜色数，填大了会在右边补透明列，填小了会报错；图片高默认 16，填 1 就不拉长。',
+  };
+  const THEME_STORAGE_KEY = 'caijian-theme';
+  const THEME_META = {
+    pink: {
+      iconBg: '#2B1A26',
+      tiles: ['#E59388', '#E59FBA', '#E7B1B3', '#8A4C6A'],
+      bgLight: '#f6f3f7',
+      bgDark: '#17131a',
+    },
+    green: {
+      iconBg: '#13261B',
+      tiles: ['#5FA777', '#8CC9A1', '#BFE2CA', '#3F7A52'],
+      bgLight: '#f2f7f2',
+      bgDark: '#111713',
+    },
+    blue: {
+      iconBg: '#111E2D',
+      tiles: ['#5C8FC7', '#86B3E0', '#BED6F1', '#3B6EA5'],
+      bgLight: '#f2f6fb',
+      bgDark: '#11161d',
+    },
+    mono: {
+      iconBg: '#0D0D0D',
+      tiles: ['#F2F2F2', '#D0D0D0', '#A8A8A8', '#6B6B6B'],
+      bgLight: '#f5f5f5',
+      bgDark: '#0f0f0f',
+    },
+  };
+  let currentTheme = 'pink';
+
+  function isThemeName(name) {
+    return Object.prototype.hasOwnProperty.call(THEME_META, name);
+  }
+
+  function resolveTheme() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.getTheme === 'function') {
+      try {
+        const nativeTheme = window.AndroidBridge.getTheme();
+        if (isThemeName(nativeTheme)) return nativeTheme;
+      } catch (err) {
+        // 原生桥接不可用时退回 localStorage。
+      }
+    }
+    try {
+      const stored = localStorage.getItem(THEME_STORAGE_KEY);
+      if (isThemeName(stored)) return stored;
+    } catch (err) {
+      // 无 localStorage 时使用默认主题。
+    }
+    return 'pink';
+  }
+
+  function updateFavicon(theme) {
+    const meta = THEME_META[theme];
+    if (!meta) return;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+      '<rect width="64" height="64" rx="14" fill="' + meta.iconBg + '"/>' +
+      '<rect x="10" y="10" width="20" height="20" rx="5" fill="' + meta.tiles[0] + '"/>' +
+      '<rect x="34" y="10" width="20" height="20" rx="5" fill="' + meta.tiles[1] + '"/>' +
+      '<rect x="10" y="34" width="20" height="20" rx="5" fill="' + meta.tiles[2] + '"/>' +
+      '<rect x="34" y="34" width="20" height="20" rx="5" fill="' + meta.tiles[3] + '"/>' +
+      '</svg>';
+    let link = document.getElementById('favicon');
+    if (!link) {
+      link = document.createElement('link');
+      link.id = 'favicon';
+      link.rel = 'icon';
+      document.head.append(link);
+    }
+    link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  }
+
+  function isDarkScheme() {
+    return currentAppearance === 'dark' ||
+      (currentAppearance === 'auto' && systemDark);
+  }
+
+  function updateThemeColorMeta(theme) {
+    const meta = THEME_META[theme];
+    if (!meta) return;
+    const background = isDarkScheme() ? meta.bgDark : meta.bgLight;
+    for (const tag of document.querySelectorAll('meta[name="theme-color"]')) {
+      tag.setAttribute('content', background);
+    }
+  }
+
+  function applyTheme(theme, announce) {
+    if (!isThemeName(theme)) theme = 'pink';
+    currentTheme = theme;
+    document.documentElement.dataset.theme = theme;
+
+    for (const button of themeButtons) {
+      const active = button.dataset.theme === theme;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch (err) {
+      // 无 localStorage 时忽略。
+    }
+    updateFavicon(theme);
+    updateThemeColorMeta(theme);
+
+    if (window.AndroidBridge && typeof window.AndroidBridge.setTheme === 'function') {
+      try {
+        window.AndroidBridge.setTheme(theme, !!announce);
+      } catch (err) {
+        // 原生桥接不存在时只更新网页主题。
+      }
+    }
+  }
+
+  const APPEARANCE_STORAGE_KEY = 'caijian-appearance';
+  let currentAppearance = 'auto';
+  let systemDark = false;
+
+  function isAppearanceName(name) {
+    return name === 'auto' || name === 'light' || name === 'dark';
+  }
+
+  function detectSystemDark() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.isSystemDark === 'function') {
+      try {
+        return !!window.AndroidBridge.isSystemDark();
+      } catch (err) {
+        // 原生桥接不可用时退回媒体查询。
+      }
+    }
+    if (window.matchMedia) {
+      try {
+        return window.matchMedia('(prefers-color-scheme: dark)').matches;
+      } catch (err) {
+        // 无法读取系统设置时使用亮色。
+      }
+    }
+    return false;
+  }
+
+  function resolveAppearance() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.getAppearance === 'function') {
+      try {
+        const nativeAppearance = window.AndroidBridge.getAppearance();
+        if (isAppearanceName(nativeAppearance)) return nativeAppearance;
+      } catch (err) {
+        // 原生桥接不可用时退回 localStorage。
+      }
+    }
+    try {
+      const stored = localStorage.getItem(APPEARANCE_STORAGE_KEY);
+      if (isAppearanceName(stored)) return stored;
+    } catch (err) {
+      // 无 localStorage 时使用默认值。
+    }
+    return 'auto';
+  }
+
+  function applyScheme() {
+    const dark = isDarkScheme();
+    document.documentElement.dataset.scheme = dark ? 'dark' : 'light';
+    updateThemeColorMeta(currentTheme);
+  }
+
+  function applyAppearance(mode, notifyNative) {
+    if (!isAppearanceName(mode)) mode = 'auto';
+    currentAppearance = mode;
+
+    for (const button of appearanceButtons) {
+      const active = button.dataset.appearance === mode;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+
+    try {
+      localStorage.setItem(APPEARANCE_STORAGE_KEY, mode);
+    } catch (err) {
+      // 无 localStorage 时忽略。
+    }
+
+    applyScheme();
+
+    if (notifyNative && window.AndroidBridge &&
+        typeof window.AndroidBridge.setAppearance === 'function') {
+      try {
+        window.AndroidBridge.setAppearance(mode);
+      } catch (err) {
+        // 原生桥接不存在时只改网页。
+      }
+    }
+  }
+
+  function applySystemDark(dark) {
+    systemDark = !!dark;
+    if (currentAppearance === 'auto') applyScheme();
+  }
+
+  window.applySystemDark = applySystemDark;
+
+  function listenForSystemScheme() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.isSystemDark === 'function') {
+      return; // APK 里由原生 onConfigurationChanged 通知。
+    }
+    if (!window.matchMedia) return;
+    const query = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = (event) => applySystemDark(event.matches);
+    if (query.addEventListener) query.addEventListener('change', handler);
+    else if (query.addListener) query.addListener(handler);
+  }
+
+  function setModeHint() {
+    els.modeHint.textContent = MODE_HINTS[els.mode.value] || '';
+  }
+
+  function setLayoutHint() {
+    els.layoutHint.textContent = LAYOUT_HINTS[els.layout.value] || '';
+  }
+
+  function setLayoutUI() {
+    const isStrip = els.layout.value === 'strip';
+    els.gridHeightField.hidden = isStrip;
+    els.heightField.hidden = !isStrip;
+    setLayoutHint();
+  }
+
+  function setDecodeTab(tab) {
+    activeDecodeTab = tab;
+    decodeSeq++;
+    if (hexDecodeTimer) {
+      clearTimeout(hexDecodeTimer);
+      hexDecodeTimer = null;
+    }
+    const isImage = tab === 'image';
+    els.imagePanel.hidden = !isImage;
+    els.hexPanel.hidden = isImage;
+    els.tabImage.classList.toggle('active', isImage);
+    els.tabHex.classList.toggle('active', !isImage);
+    els.tabImage.setAttribute('aria-selected', String(isImage));
+    els.tabHex.setAttribute('aria-selected', String(!isImage));
+    showDecodeError('');
+    hideDecodedColors();
+    els.result.textContent = '还没有选择图片或输入颜色';
+  }
+
+  function setMenuOpen(open) {
+    els.appShell.classList.toggle('nav-open', open);
+    document.body.classList.toggle('menu-open', open);
+    els.menuToggle.setAttribute('aria-expanded', String(open));
+    els.menuToggle.setAttribute('aria-label', open ? '关闭菜单' : '打开菜单');
+    if (window.AndroidBridge && typeof window.AndroidBridge.setNavOpen === 'function') {
+      try {
+        window.AndroidBridge.setNavOpen(open);
+      } catch (err) {
+        // 原生桥接不可用时忽略，浏览器里不执行这段。
+      }
+    }
+  }
+
+  window.closeAppMenu = function () {
+    setMenuOpen(false);
+  };
+
+  function switchView(view) {
+    const target = navItems.find(item => item.dataset.view === view);
+    if (!target) return;
+    const changed = currentView !== view;
+    currentView = view;
+
+    for (const section of viewSections) {
+      section.hidden = section.dataset.view !== view;
+    }
+    for (const item of navItems) {
+      const active = item.dataset.view === view;
+      item.classList.toggle('active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    }
+
+    const title = target.querySelector('.nav-title');
+    els.mobileViewLabel.textContent = title ? title.textContent : view;
+    setMenuOpen(false);
+    if (changed) window.scrollTo(0, 0);
+  }
+
+  function displayDecodedColors(colors, title) {
+    els.decodedColorsBox.style.display = '';
+    els.decodedColorsBox.open = true;
+    els.decodedColorsTitle.textContent = title + '（' + colors.length + ' 个）';
+    renderPalette(els.decodedColors, colors);
+  }
+
+  function hideDecodedColors() {
+    els.decodedColorsBox.style.display = 'none';
+    els.decodedColors.textContent = '';
+  }
+
+  function showError(message) {
+    els.error.textContent = message || '';
+  }
+
+  function showDecodeError(message) {
+    els.decodeError.textContent = message || '';
+  }
+
+  function renderPalette(container, colors) {
+    container.textContent = '';
+    for (const c of colors) {
+      const swatch = document.createElement('span');
+      swatch.className = 'swatch';
+
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+
+      const label = document.createElement('span');
+      label.textContent = '#' + colorToHex(c);
+
+      swatch.append(dot, label);
+      container.append(swatch);
+    }
+  }
+
+  function clearOutput(message) {
+    currentColors = [];
+    els.preview.removeAttribute('src');
+    els.preview.style.display = 'none';
+    els.stats.textContent = '';
+    els.palette.textContent = '';
+    els.paletteBox.style.display = 'none';
+    els.download.disabled = true;
+    if (message) showError(message);
+  }
+
+  function clampInt(value, fallback, min, max) {
+    const n = parseInt(value, 10);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function bindDimensionInput(input, max) {
+    input.addEventListener('input', scheduleGenerate);
+    input.addEventListener('blur', () => {
+      const raw = input.value.trim();
+      if (!raw) return;
+      const n = parseInt(raw, 10);
+      if (!Number.isFinite(n) || n < 1) {
+        input.value = '';
+      } else if (n > max) {
+        input.value = String(max);
+      }
+    });
+  }
+
+  function planImage(colorCount, layout, widthValue, gridHeightValue, stripHeightValue) {
+    const widthRaw = parseInt(widthValue, 10);
+    const hasWidth = Number.isFinite(widthRaw) && widthRaw >= 1;
+    const imageWidth = hasWidth ? Math.min(4096, widthRaw) : null;
+
+    if (layout === 'strip') {
+      const width = imageWidth === null ? colorCount : imageWidth;
+      if (width < colorCount) {
+        throw new Error('竖条模式的图片宽至少要 ' + colorCount + ' 像素（每个颜色 1 像素宽）。');
+      }
+      return {
+        layout: 'strip',
+        width,
+        height: clampInt(stripHeightValue, 16, 1, 512),
+      };
+    }
+
+    const heightRaw = parseInt(gridHeightValue, 10);
+    const hasHeight = Number.isFinite(heightRaw) && heightRaw >= 1;
+    const imageHeight = hasHeight ? Math.min(4096, heightRaw) : null;
+
+    let width;
+    let height;
+    if (imageWidth !== null && imageHeight !== null) {
+      width = imageWidth;
+      height = imageHeight;
+      if (width * height < colorCount) {
+        throw new Error('图片放不下全部颜色：' + colorCount + ' 个颜色，但 ' +
+          width + '×' + height + ' 只有 ' + (width * height) + ' 个像素。请加大图片或减少文字。');
+      }
+    } else if (imageWidth !== null) {
+      width = imageWidth;
+      height = Math.ceil(colorCount / width);
+    } else if (imageHeight !== null) {
+      height = imageHeight;
+      width = Math.ceil(colorCount / height);
+    } else {
+      width = Math.ceil(Math.sqrt(colorCount));
+      height = Math.ceil(colorCount / width);
+    }
+    return { layout: 'grid', width, height };
+  }
+
+  function drawColors(colors, plan) {
+    currentColors = colors;
+
+    canvas.width = plan.width;
+    canvas.height = plan.height;
+    const context = canvas.getContext('2d');
+    const image = context.createImageData(plan.width, plan.height);
+
+    function putPixel(x, y, color) {
+      const i = (y * plan.width + x) * 4;
+      image.data[i] = color[0];
+      image.data[i + 1] = color[1];
+      image.data[i + 2] = color[2];
+      image.data[i + 3] = 255;
+    }
+
+    if (plan.layout === 'strip') {
+      for (let y = 0; y < plan.height; y++) {
+        for (let x = 0; x < colors.length; x++) {
+          putPixel(x, y, colors[x]);
+        }
+      }
+    } else {
+      for (let i = 0; i < colors.length; i++) {
+        putPixel(i % plan.width, Math.floor(i / plan.width), colors[i]);
+      }
+    }
+    context.putImageData(image, 0, 0);
+
+    els.preview.src = canvas.toDataURL('image/png');
+    els.preview.style.display = 'block';
+    const usedPixels = plan.layout === 'strip' ? colors.length * plan.height : colors.length;
+    const blank = plan.width * plan.height - usedPixels;
+    els.stats.textContent = Array.from(els.text.value).length + ' 个字符 · ' +
+      colors.length + ' 个颜色 · ' + plan.width + ' × ' + plan.height + ' 像素' +
+      (blank > 0 ? '（' + blank + ' 个透明像素）' : '');
+    els.paletteBox.style.display = '';
+    els.paletteBox.open = colors.length <= 24;
+    els.paletteTitle.textContent = '颜色（' + colors.length + ' 个）';
+    renderPalette(els.palette, colors);
+    els.download.disabled = false;
+  }
+
+  function generate() {
+    if (generateTimer) {
+      clearTimeout(generateTimer);
+      generateTimer = null;
+    }
+    showError('');
+
+    const text = els.text.value;
+    if (!text) {
+      clearOutput('先输入一点文字吧。');
+      return;
+    }
+
+    let colors;
+    try {
+      colors = encodeText(text, els.mode.value);
+    } catch (err) {
+      clearOutput(err.message);
+      return;
+    }
+
+    if (!colors.length) {
+      clearOutput('没有生成颜色。');
+      return;
+    }
+
+    let plan;
+    try {
+      plan = planImage(colors.length, els.layout.value, els.imageWidth.value,
+        els.gridHeight.value, els.height.value);
+    } catch (err) {
+      clearOutput(err.message);
+      return;
+    }
+    if (plan.width > 32767 || plan.height > 32767) {
+      clearOutput('图片尺寸太大：宽或高不能超过 32767 像素。');
+      return;
+    }
+    if (plan.width * plan.height > 16000000) {
+      clearOutput('图片太大了，请减少文字或调整排列。');
+      return;
+    }
+
+    try {
+      drawColors(colors, plan);
+    } catch (err) {
+      clearOutput('生成图片失败：' + err.message);
+    }
+  }
+
+  function scheduleGenerate() {
+    els.download.disabled = true;
+    if (generateTimer) clearTimeout(generateTimer);
+    generateTimer = setTimeout(generate, 140);
+  }
+
+  function downloadPng() {
+    if (!currentColors.length) return;
+
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveImage === 'function') {
+      try {
+        const saveError = window.AndroidBridge.saveImage(canvas.toDataURL('image/png'), '彩笺.png');
+        if (saveError) showError('保存图片失败：' + saveError);
+        return;
+      } catch (err) {
+        showError('保存图片失败：' + err.message);
+        return;
+      }
+    }
+
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        showError('浏览器没有生成 PNG，请再试一次。');
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = '彩笺.png';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }, 'image/png');
+  }
+
+  function readImageRows(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const width = img.naturalWidth;
+          const height = img.naturalHeight;
+          if (!width || !height) throw new Error('图片尺寸无效');
+
+          const cv = document.createElement('canvas');
+          cv.width = width;
+          cv.height = height;
+          const context = cv.getContext('2d', { willReadFrequently: true });
+          context.drawImage(img, 0, 0);
+
+          const rows = [];
+          for (let y = 0; y < height; y++) {
+            const row = context.getImageData(0, y, width, 1).data;
+            const colors = [];
+            for (let x = 0; x < width; x++) {
+              const i = x * 4;
+              if (row[i + 3] < 250) continue;
+              const r = row[i], g = row[i + 1], b = row[i + 2];
+              // 我们的编码不会产生纯黑/纯白，遇到时当作背景边距跳过。
+              if (r === 0 && g === 0 && b === 0) continue;
+              if (r === 255 && g === 255 && b === 255) continue;
+              colors.push([r, g, b]);
+            }
+            rows.push(colors);
+          }
+          resolve({ width, height, rows });
+        } catch (err) {
+          reject(err);
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('这张图片打不开。'));
+      };
+      img.src = url;
+    });
+  }
+
+  function sameRow(a, b) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i][0] !== b[i][0] || a[i][1] !== b[i][1] || a[i][2] !== b[i][2]) return false;
+    }
+    return true;
+  }
+
+  function flattenRows(rows) {
+    const out = [];
+    for (const row of rows) {
+      for (const color of row) out.push(color);
+    }
+    return out;
+  }
+
+  function extractColors(rows, layout) {
+    const nonempty = rows.filter(row => row.length > 0);
+    if (!nonempty.length) return [];
+    if (layout === 'strip') return nonempty[0];
+    if (layout === 'grid') return flattenRows(nonempty);
+
+    const first = nonempty[0];
+    if (nonempty.every(row => sameRow(row, first))) return first;
+    return flattenRows(nonempty);
+  }
+
+  async function decodeFile(file) {
+    const seq = ++decodeSeq;
+    showDecodeError('');
+    hideDecodedColors();
+    els.result.textContent = '解码中…';
+
+    try {
+      const image = await readImageRows(file);
+      if (seq !== decodeSeq) return;
+      const colors = extractColors(image.rows, els.decodeLayout.value);
+      if (!colors.length) {
+        els.result.textContent = '解码失败';
+        throw new Error('没有找到不透明像素。');
+      }
+
+      displayDecodedColors(colors, '读到的颜色');
+
+      const ordered = els.sort.checked ? sortColors(colors) : colors;
+      let text;
+      try {
+        text = decodeColors(ordered);
+      } catch (err) {
+        throw new Error('颜色对不上。请确认这是无损原图、没被缩放或压缩，排列方式也选对了；也可以试试切换「按 RGB 排序」。');
+      }
+
+      els.result.textContent = text || '（解出来是空的）';
+    } catch (err) {
+      if (seq !== decodeSeq) return;
+      els.result.textContent = '解码失败';
+      showDecodeError(err && err.message ? err.message : '解码失败。');
+    }
+  }
+
+  function decodeHexColors() {
+    decodeSeq++;
+    showDecodeError('');
+    hideDecodedColors();
+    els.result.textContent = '解码中…';
+
+    try {
+      const colors = parseHexColors(els.hexInput.value);
+      if (!colors.length) {
+        els.result.textContent = '解码失败';
+        throw new Error('没有找到十六进制颜色。');
+      }
+
+      displayDecodedColors(colors, '输入的颜色');
+
+      const ordered = els.sort.checked ? sortColors(colors) : colors;
+      let text;
+      try {
+        text = decodeColors(ordered);
+      } catch (err) {
+        throw new Error('颜色对不上。请确认十六进制没有少位或混入别的字符；也可以试试切换「按 RGB 排序」。');
+      }
+
+      els.result.textContent = text || '（解出来是空的）';
+    } catch (err) {
+      els.result.textContent = '解码失败';
+      showDecodeError(err && err.message ? err.message : '解码失败。');
+    }
+  }
+
+  function scheduleHexDecode() {
+    if (hexDecodeTimer) clearTimeout(hexDecodeTimer);
+    hexDecodeTimer = setTimeout(() => {
+      hexDecodeTimer = null;
+      if (!els.hexInput.value.trim()) {
+        decodeSeq++;
+        hideDecodedColors();
+        showDecodeError('');
+        els.result.textContent = '还没有选择图片或输入颜色';
+        return;
+      }
+      decodeHexColors();
+    }, 220);
+  }
+
+  function redecodeActive() {
+    if (activeDecodeTab === 'hex') {
+      if (els.hexInput.value.trim()) decodeHexColors();
+      return;
+    }
+    const file = els.file.files && els.file.files[0];
+    if (file) decodeFile(file);
+  }
+
+  if (window.AndroidBridge && typeof window.AndroidBridge.saveImage === 'function') {
+    els.download.textContent = '保存到 Download';
+  }
+
+  applyTheme(resolveTheme(), false);
+  systemDark = detectSystemDark();
+  applyAppearance(resolveAppearance(), false);
+  listenForSystemScheme();
+  setModeHint();
+  setLayoutUI();
+
+  els.text.addEventListener('input', scheduleGenerate);
+  els.mode.addEventListener('change', () => {
+    setModeHint();
+    generate();
+  });
+  els.layout.addEventListener('change', () => {
+    setLayoutUI();
+    generate();
+  });
+  bindDimensionInput(els.imageWidth, 4096);
+  bindDimensionInput(els.gridHeight, 4096);
+  els.height.addEventListener('input', scheduleGenerate);
+  els.height.addEventListener('blur', () => {
+    const n = parseInt(els.height.value, 10);
+    if (!Number.isFinite(n)) {
+      els.height.value = '16';
+    } else {
+      els.height.value = String(Math.min(512, Math.max(1, n)));
+    }
+  });
+  els.gen.addEventListener('click', generate);
+  els.download.addEventListener('click', downloadPng);
+
+  setDecodeTab('image');
+  els.tabImage.addEventListener('click', () => {
+    setDecodeTab('image');
+    const file = els.file.files && els.file.files[0];
+    if (file) decodeFile(file);
+  });
+  els.tabHex.addEventListener('click', () => {
+    setDecodeTab('hex');
+    if (els.hexInput.value.trim()) decodeHexColors();
+  });
+  els.file.addEventListener('change', () => {
+    const file = els.file.files && els.file.files[0];
+    if (file) decodeFile(file);
+  });
+  els.decodeLayout.addEventListener('change', () => {
+    const file = els.file.files && els.file.files[0];
+    if (file) decodeFile(file);
+  });
+  els.hexInput.addEventListener('input', scheduleHexDecode);
+  els.decodeHex.addEventListener('click', () => {
+    if (hexDecodeTimer) {
+      clearTimeout(hexDecodeTimer);
+      hexDecodeTimer = null;
+    }
+    decodeHexColors();
+  });
+  els.sort.addEventListener('change', redecodeActive);
+
+  for (const item of navItems) {
+    item.addEventListener('click', () => switchView(item.dataset.view));
+  }
+  for (const button of themeButtons) {
+    button.addEventListener('click', () => applyTheme(button.dataset.theme, true));
+  }
+  for (const button of appearanceButtons) {
+    button.addEventListener('click', () => applyAppearance(button.dataset.appearance, true));
+  }
+  els.menuToggle.addEventListener('click', () => {
+    setMenuOpen(!els.appShell.classList.contains('nav-open'));
+  });
+  els.navBackdrop.addEventListener('click', () => setMenuOpen(false));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && els.appShell.classList.contains('nav-open')) {
+      setMenuOpen(false);
+    }
+  });
+  const desktopQuery = window.matchMedia('(min-width: 900px)');
+  const handleDesktopChange = (event) => {
+    if (event.matches) setMenuOpen(false);
+  };
+  if (desktopQuery.addEventListener) desktopQuery.addEventListener('change', handleDesktopChange);
+  else if (desktopQuery.addListener) desktopQuery.addListener(handleDesktopChange);
+
+  switchView(currentView);
+  generate();
+</script>
+</body>
+</html>
