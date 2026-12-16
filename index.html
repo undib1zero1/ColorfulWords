@@ -643,11 +643,11 @@
     </div>
     <div class="row">
       <div class="field">
-        <label for="encryptKey">颜色打乱密钥（可选）</label>
+        <label for="encryptKey">十六进制打乱密钥（可选）</label>
         <input id="encryptKey" type="text" inputmode="text" maxlength="64" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="英文字母和数字；留空不加密">
       </div>
     </div>
-    <p class="hint">填写后按这个密钥（种子）打乱颜色顺序（十六进制数组），解码时输入同一密钥还原；区分大小写，只能使用英文字母和数字。</p>
+    <p class="hint">填写后按这个密钥（种子）逐字节打乱十六进制数组（不再只是整块颜色），解码时输入同一密钥还原；区分大小写，只能使用英文字母和数字。</p>
     <p class="hint" id="modeHint"></p>
     <p class="hint" id="layoutHint"></p>
 
@@ -682,7 +682,7 @@
         <input id="decryptKey" type="text" inputmode="text" maxlength="64" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="输入编码时的密钥">
       </div>
     </div>
-    <p class="hint">如果颜色用密钥（种子）打乱过，输入同一密钥还原；区分大小写，只能使用英文字母和数字。留空则按未加密解码。用密钥还原时，下方的「按 RGB 排序」保持不勾选。</p>
+    <p class="hint">如果十六进制字节用密钥（种子）打乱过，输入同一密钥还原；区分大小写，只能使用英文字母和数字。留空则按未加密解码。用密钥还原时，下方的「按 RGB 排序」保持不勾选。</p>
 
     <div id="imagePanel" role="tabpanel" aria-labelledby="tabImage">
       <label for="file">选择 PNG 图片</label>
@@ -781,7 +781,7 @@
     return typeof key === 'string' && /^[A-Za-z0-9]+$/.test(key);
   }
 
-  // 用密钥作为种子生成一个可复现的排列，用来打乱/还原颜色（6 位十六进制）数组。
+  // 用密钥作为种子生成一个可复现的排列，用来打乱/还原单个十六进制字节（2 位）数组。
   function keyShuffleOrder(length, key) {
     const random = (function () {
       let h = 1779033703 ^ key.length;
@@ -810,18 +810,34 @@
     return order;
   }
 
-  function shuffleColorsByKey(colors, key) {
-    if (!key) return colors.slice();
-    const order = keyShuffleOrder(colors.length, key);
-    return order.map(i => colors[i]);
+  function flattenColorBytes(colors) {
+    const bytes = [];
+    for (const c of colors) {
+      bytes.push(c[0], c[1], c[2]);
+    }
+    return bytes;
   }
 
-  function unshuffleColorsByKey(colors, key) {
+  function bytesToColors(bytes) {
+    const colors = [];
+    for (let i = 0; i < bytes.length; i += 3) colors.push(bytes.slice(i, i + 3));
+    return colors;
+  }
+
+  function shuffleHexBytesByKey(colors, key) {
     if (!key) return colors.slice();
-    const order = keyShuffleOrder(colors.length, key);
-    const out = new Array(colors.length);
-    for (let i = 0; i < order.length; i++) out[order[i]] = colors[i];
-    return out;
+    const bytes = flattenColorBytes(colors);
+    const order = keyShuffleOrder(bytes.length, key);
+    return bytesToColors(order.map(i => bytes[i]));
+  }
+
+  function unshuffleHexBytesByKey(colors, key) {
+    if (!key) return colors.slice();
+    const bytes = flattenColorBytes(colors);
+    const order = keyShuffleOrder(bytes.length, key);
+    const out = new Array(bytes.length);
+    for (let i = 0; i < order.length; i++) out[order[i]] = bytes[i];
+    return bytesToColors(out);
   }
 
   // 两种生成方式都能用同一套解码：每个颜色去掉末尾的 0 字节，再拼起来按 UTF-8 解。
@@ -869,7 +885,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { encodeText, decodeColors, sortColors, colorToHex, parseHexColors, isValidEncryptionKey, shuffleColorsByKey, unshuffleColorsByKey };
+    module.exports = { encodeText, decodeColors, sortColors, colorToHex, parseHexColors, isValidEncryptionKey, shuffleHexBytesByKey, unshuffleHexBytesByKey };
   }
 </script>
 
@@ -1413,7 +1429,7 @@
     let colors;
     try {
       colors = encodeText(text, els.mode.value);
-      if (key) colors = shuffleColorsByKey(colors, key);
+      if (key) colors = shuffleHexBytesByKey(colors, key);
     } catch (err) {
       clearOutput(err.message);
       return;
@@ -1443,7 +1459,7 @@
 
     try {
       drawColors(colors, plan);
-      if (key) els.stats.textContent += ' · 已按密钥打乱颜色顺序';
+      if (key) els.stats.textContent += ' · 已按密钥逐字节打乱十六进制';
     } catch (err) {
       clearOutput('生成图片失败：' + err.message);
     }
@@ -1582,7 +1598,7 @@
         throw new Error('没有找到不透明像素。');
       }
 
-      const restored = key ? unshuffleColorsByKey(colors, key) : colors;
+      const restored = key ? unshuffleHexBytesByKey(colors, key) : colors;
       displayDecodedColors(restored, key ? '还原后的颜色' : '读到的颜色');
 
       const ordered = els.sort.checked ? sortColors(restored) : restored;
@@ -1617,7 +1633,7 @@
         throw new Error('没有找到十六进制颜色。');
       }
 
-      const restored = key ? unshuffleColorsByKey(colors, key) : colors;
+      const restored = key ? unshuffleHexBytesByKey(colors, key) : colors;
       displayDecodedColors(restored, key ? '还原后的颜色' : '输入的颜色');
 
       const ordered = els.sort.checked ? sortColors(restored) : restored;
