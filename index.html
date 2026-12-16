@@ -388,7 +388,7 @@
     background: var(--field);
     color: var(--text);
   }
-  select, input[type="number"], input[type="file"] {
+  select, input[type="number"], input[type="text"], input[type="file"] {
     width: 100%;
     min-height: 42px;
     padding: 8px 10px;
@@ -617,7 +617,6 @@
         <select id="mode">
           <option value="stream">整段切分（推荐）</option>
           <option value="lang">语言分离（英文成组，中文独立一色）</option>
-          <option value="pad">逐字补零（英文也一字一色）</option>
         </select>
       </div>
       <div class="field">
@@ -642,6 +641,13 @@
         <input id="height" type="number" inputmode="numeric" min="1" max="512" value="16">
       </div>
     </div>
+    <div class="row">
+      <div class="field">
+        <label for="encryptKey">颜色打乱密钥（可选）</label>
+        <input id="encryptKey" type="text" inputmode="text" maxlength="64" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="英文字母和数字；留空不加密">
+      </div>
+    </div>
+    <p class="hint">填写后按这个密钥（种子）打乱颜色顺序（十六进制数组），解码时输入同一密钥还原；区分大小写，只能使用英文字母和数字。</p>
     <p class="hint" id="modeHint"></p>
     <p class="hint" id="layoutHint"></p>
 
@@ -669,6 +675,14 @@
       <button type="button" class="tab active" id="tabImage" role="tab" aria-selected="true" aria-controls="imagePanel">上传图片</button>
       <button type="button" class="tab" id="tabHex" role="tab" aria-selected="false" aria-controls="hexPanel">粘贴颜色</button>
     </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="decryptKey">还原密钥（可选）</label>
+        <input id="decryptKey" type="text" inputmode="text" maxlength="64" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="输入编码时的密钥">
+      </div>
+    </div>
+    <p class="hint">如果颜色用密钥（种子）打乱过，输入同一密钥还原；区分大小写，只能使用英文字母和数字。留空则按未加密解码。用密钥还原时，下方的「按 RGB 排序」保持不勾选。</p>
 
     <div id="imagePanel" role="tabpanel" aria-labelledby="tabImage">
       <label for="file">选择 PNG 图片</label>
@@ -718,7 +732,6 @@
 
   // mode: 'stream' = 整段 UTF-8 每 3 字节切一块
   //       'lang'   = 英文仍 3 字节一组；中文等非 ASCII 字符单独成组，英文切换到中文前补 0
-  //       'pad'    = 每个字符的 UTF-8 补 0 到 3 字节
   function encodeText(text, mode) {
     const chars = Array.from(text);
     if (!chars.length) return [];
@@ -753,18 +766,6 @@
       return colors;
     }
 
-    if (mode === 'pad') {
-      for (const ch of chars) {
-        const bytes = Array.from(utf8Encoder.encode(ch));
-        if (bytes.length > 3) {
-          throw new Error('「' + ch + '」的 UTF-8 有 ' + bytes.length + ' 字节，补不进一个颜色；请改用「整段切分」模式。');
-        }
-        while (bytes.length < 3) bytes.push(0);
-        colors.push(bytes);
-      }
-      return colors;
-    }
-
     const bytes = Array.from(utf8Encoder.encode(text));
     const rem = bytes.length % 3;
     if (rem) {
@@ -774,6 +775,53 @@
       colors.push(bytes.slice(i, i + 3));
     }
     return colors;
+  }
+
+  function isValidEncryptionKey(key) {
+    return typeof key === 'string' && /^[A-Za-z0-9]+$/.test(key);
+  }
+
+  // 用密钥作为种子生成一个可复现的排列，用来打乱/还原颜色（6 位十六进制）数组。
+  function keyShuffleOrder(length, key) {
+    const random = (function () {
+      let h = 1779033703 ^ key.length;
+      for (let i = 0; i < key.length; i++) {
+        h = Math.imul(h ^ key.charCodeAt(i), 3432918353);
+        h = (h << 13) | (h >>> 19);
+      }
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      h ^= h >>> 16;
+      let state = h >>> 0;
+      return function () {
+        state = (state + 0x6D2B79F5) | 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    })();
+    const order = Array.from({ length }, (_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      const tmp = order[i];
+      order[i] = order[j];
+      order[j] = tmp;
+    }
+    return order;
+  }
+
+  function shuffleColorsByKey(colors, key) {
+    if (!key) return colors.slice();
+    const order = keyShuffleOrder(colors.length, key);
+    return order.map(i => colors[i]);
+  }
+
+  function unshuffleColorsByKey(colors, key) {
+    if (!key) return colors.slice();
+    const order = keyShuffleOrder(colors.length, key);
+    const out = new Array(colors.length);
+    for (let i = 0; i < order.length; i++) out[order[i]] = colors[i];
+    return out;
   }
 
   // 两种生成方式都能用同一套解码：每个颜色去掉末尾的 0 字节，再拼起来按 UTF-8 解。
@@ -821,7 +869,7 @@
   }
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { encodeText, decodeColors, sortColors, colorToHex, parseHexColors };
+    module.exports = { encodeText, decodeColors, sortColors, colorToHex, parseHexColors, isValidEncryptionKey, shuffleColorsByKey, unshuffleColorsByKey };
   }
 </script>
 
@@ -842,6 +890,7 @@
     gridHeightField: $('gridHeightField'),
     height: $('height'),
     heightField: $('heightField'),
+    encryptKey: $('encryptKey'),
     modeHint: $('modeHint'),
     layoutHint: $('layoutHint'),
     gen: $('gen'),
@@ -853,6 +902,7 @@
     paletteTitle: $('paletteTitle'),
     palette: $('palette'),
     file: $('file'),
+    decryptKey: $('decryptKey'),
     decodeLayout: $('decodeLayout'),
     sort: $('sort'),
     tabImage: $('tabImage'),
@@ -873,6 +923,7 @@
   let generateTimer = null;
   let activeDecodeTab = 'image';
   let hexDecodeTimer = null;
+  let decryptKeyTimer = null;
   let decodeSeq = 0;
 
   const navItems = Array.from(document.querySelectorAll('.nav-item[data-view]'));
@@ -886,7 +937,6 @@
   const MODE_HINTS = {
     stream: '一个颜色 = 3 字节 = 6 位十六进制。中文通常正好 3 字节，所以一字一色；英文 1 个字母 = 2 位十六进制，3 个字母拼成一个颜色；最后不足 3 字节的补 0。',
     lang: '英文（ASCII）仍然 3 个一组；遇到中文等非 ASCII 字符时，前面英文不足 3 字节的部分自动补 0，中文另起新颜色。中文一字一色，不会被英文拆开。',
-    pad: '每个字符的 UTF-8 单独补 0 到 3 字节。中文一字一色；英文也一字一色，但颜色会偏暗（例如 A → #410000）。',
   };
 
   const LAYOUT_HINTS = {
@@ -1196,6 +1246,14 @@
     els.decodeError.textContent = message || '';
   }
 
+  function readEncryptionKey(input) {
+    const key = input.value.trim();
+    if (key && !isValidEncryptionKey(key)) {
+      throw new Error('密钥只能使用英文字母（大小写）和数字，不能包含空格或符号。');
+    }
+    return key;
+  }
+
   function renderPalette(container, colors) {
     container.textContent = '';
     for (const c of colors) {
@@ -1344,9 +1402,18 @@
       return;
     }
 
+    let key;
+    try {
+      key = readEncryptionKey(els.encryptKey);
+    } catch (err) {
+      clearOutput(err.message);
+      return;
+    }
+
     let colors;
     try {
       colors = encodeText(text, els.mode.value);
+      if (key) colors = shuffleColorsByKey(colors, key);
     } catch (err) {
       clearOutput(err.message);
       return;
@@ -1376,6 +1443,7 @@
 
     try {
       drawColors(colors, plan);
+      if (key) els.stats.textContent += ' · 已按密钥打乱颜色顺序';
     } catch (err) {
       clearOutput('生成图片失败：' + err.message);
     }
@@ -1496,6 +1564,15 @@
     hideDecodedColors();
     els.result.textContent = '解码中…';
 
+    let key;
+    try {
+      key = readEncryptionKey(els.decryptKey);
+    } catch (err) {
+      els.result.textContent = '解码失败';
+      showDecodeError(err.message);
+      return;
+    }
+
     try {
       const image = await readImageRows(file);
       if (seq !== decodeSeq) return;
@@ -1505,14 +1582,17 @@
         throw new Error('没有找到不透明像素。');
       }
 
-      displayDecodedColors(colors, '读到的颜色');
+      const restored = key ? unshuffleColorsByKey(colors, key) : colors;
+      displayDecodedColors(restored, key ? '还原后的颜色' : '读到的颜色');
 
-      const ordered = els.sort.checked ? sortColors(colors) : colors;
+      const ordered = els.sort.checked ? sortColors(restored) : restored;
       let text;
       try {
         text = decodeColors(ordered);
       } catch (err) {
-        throw new Error('颜色对不上。请确认这是无损原图、没被缩放或压缩，排列方式也选对了；也可以试试切换「按 RGB 排序」。');
+        throw new Error(key
+          ? '解不开。请确认还原密钥与编码时一致（区分大小写），并确认原图无损、排列方式选对；用密钥还原时不要勾选「按 RGB 排序」。'
+          : '颜色对不上。请确认这是无损原图、没被缩放或压缩，排列方式也选对了；也可以试试切换「按 RGB 排序」。');
       }
 
       els.result.textContent = text || '（解出来是空的）';
@@ -1530,20 +1610,24 @@
     els.result.textContent = '解码中…';
 
     try {
+      const key = readEncryptionKey(els.decryptKey);
       const colors = parseHexColors(els.hexInput.value);
       if (!colors.length) {
         els.result.textContent = '解码失败';
         throw new Error('没有找到十六进制颜色。');
       }
 
-      displayDecodedColors(colors, '输入的颜色');
+      const restored = key ? unshuffleColorsByKey(colors, key) : colors;
+      displayDecodedColors(restored, key ? '还原后的颜色' : '输入的颜色');
 
-      const ordered = els.sort.checked ? sortColors(colors) : colors;
+      const ordered = els.sort.checked ? sortColors(restored) : restored;
       let text;
       try {
         text = decodeColors(ordered);
       } catch (err) {
-        throw new Error('颜色对不上。请确认十六进制没有少位或混入别的字符；也可以试试切换「按 RGB 排序」。');
+        throw new Error(key
+          ? '解不开。请确认还原密钥与编码时一致（区分大小写），并检查十六进制颜色是否完整；用密钥还原时不要勾选「按 RGB 排序」。'
+          : '颜色对不上。请确认十六进制没有少位或混入别的字符；也可以试试切换「按 RGB 排序」。');
       }
 
       els.result.textContent = text || '（解出来是空的）';
@@ -1568,6 +1652,14 @@
     }, 220);
   }
 
+  function scheduleKeyDecode() {
+    if (decryptKeyTimer) clearTimeout(decryptKeyTimer);
+    decryptKeyTimer = setTimeout(() => {
+      decryptKeyTimer = null;
+      redecodeActive();
+    }, 220);
+  }
+
   function redecodeActive() {
     if (activeDecodeTab === 'hex') {
       if (els.hexInput.value.trim()) decodeHexColors();
@@ -1589,6 +1681,7 @@
   setLayoutUI();
 
   els.text.addEventListener('input', scheduleGenerate);
+  els.encryptKey.addEventListener('input', scheduleGenerate);
   els.mode.addEventListener('change', () => {
     setModeHint();
     generate();
@@ -1630,6 +1723,7 @@
     if (file) decodeFile(file);
   });
   els.hexInput.addEventListener('input', scheduleHexDecode);
+  els.decryptKey.addEventListener('input', scheduleKeyDecode);
   els.decodeHex.addEventListener('click', () => {
     if (hexDecodeTimer) {
       clearTimeout(hexDecodeTimer);
