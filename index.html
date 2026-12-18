@@ -462,6 +462,10 @@
     border-radius: 50%;
     border: 1px solid rgba(0, 0, 0, .10);
   }
+  .swatch .count {
+    color: var(--muted);
+    font-size: 10px;
+  }
   details { margin-top: 11px; }
   summary { cursor: pointer; font-size: 12px; color: var(--muted); user-select: none; }
   .check { display: flex; align-items: center; gap: 8px; margin-top: 11px; font-size: 13px; color: var(--muted); }
@@ -1245,8 +1249,8 @@
   function displayDecodedColors(colors, title) {
     els.decodedColorsBox.style.display = '';
     els.decodedColorsBox.open = true;
-    els.decodedColorsTitle.textContent = title + '（' + colors.length + ' 个）';
-    renderPalette(els.decodedColors, colors);
+    const uniqueCount = renderPalette(els.decodedColors, colors);
+    els.decodedColorsTitle.textContent = title + '（' + uniqueCount + ' 种，共 ' + colors.length + ' 个）';
   }
 
   function hideDecodedColors() {
@@ -1270,9 +1274,27 @@
     return key;
   }
 
-  function renderPalette(container, colors) {
-    container.textContent = '';
+  function groupColors(colors) {
+    const groups = new Map();
+    const list = [];
     for (const c of colors) {
+      const key = colorToHex(c);
+      let group = groups.get(key);
+      if (!group) {
+        group = { color: c, count: 0 };
+        groups.set(key, group);
+        list.push(group);
+      }
+      group.count++;
+    }
+    return list;
+  }
+
+  function renderPalette(container, colors) {
+    const groups = groupColors(colors);
+    container.textContent = '';
+    for (const group of groups) {
+      const c = group.color;
       const swatch = document.createElement('span');
       swatch.className = 'swatch';
 
@@ -1283,9 +1305,14 @@
       const label = document.createElement('span');
       label.textContent = '#' + colorToHex(c);
 
-      swatch.append(dot, label);
+      const count = document.createElement('span');
+      count.className = 'count';
+      count.textContent = '×' + group.count;
+
+      swatch.append(dot, label, count);
       container.append(swatch);
     }
+    return groups.length;
   }
 
   function clearOutput(message) {
@@ -1399,9 +1426,9 @@
       colors.length + ' 个颜色 · ' + plan.width + ' × ' + plan.height + ' 像素' +
       (blank > 0 ? '（' + blank + ' 个透明像素）' : '');
     els.paletteBox.style.display = '';
-    els.paletteBox.open = colors.length <= 24;
-    els.paletteTitle.textContent = '颜色（' + colors.length + ' 个）';
-    renderPalette(els.palette, colors);
+    const uniqueCount = renderPalette(els.palette, colors);
+    els.paletteBox.open = uniqueCount <= 24;
+    els.paletteTitle.textContent = '颜色（' + uniqueCount + ' 种，共 ' + colors.length + ' 个）';
     els.download.disabled = false;
   }
 
